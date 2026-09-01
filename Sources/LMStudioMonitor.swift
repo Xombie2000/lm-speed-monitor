@@ -151,13 +151,19 @@ final class LMStudioMonitor: @unchecked Sendable {
     }
 
     private func emit(sample: GenerationSample) {
-        let signature = [
-            String(format: "%.6f", sample.tokensPerSecond),
-            sample.promptTokens.map(String.init) ?? "-",
-            sample.generatedTokens.map(String.init) ?? "-",
-            sample.totalTokens.map(String.init) ?? "-",
-            sample.timeToFirstToken.map { String(format: "%.6f", $0) } ?? "-"
-        ].joined(separator: "|")
+        let speedSignature = String(format: "%.6f", sample.tokensPerSecond)
+        let promptSignature = sample.promptTokens.map(String.init) ?? "-"
+        let generatedSignature = sample.generatedTokens.map(String.init) ?? "-"
+        let totalSignature = sample.totalTokens.map(String.init) ?? "-"
+        let ttftSignature = sample.timeToFirstToken.map { String(format: "%.6f", $0) } ?? "-"
+        let signatureParts: [String] = [
+            speedSignature,
+            promptSignature,
+            generatedSignature,
+            totalSignature,
+            ttftSignature
+        ]
+        let signature = signatureParts.joined(separator: "|")
         let now = Date()
         guard signature != lastSignature || now.timeIntervalSince(lastSignatureDate) > 1 else { return }
         lastSignature = signature
