@@ -6,6 +6,8 @@ LM Speed Monitor is a lightweight native macOS app that displays the real infere
 
 The app provides a compact SwiftUI window, a menu-bar readout, an optional always-on-top floating window, recent history, and a one-click Markdown report for comparing models in ChatGPT.
 
+![LM Speed Monitor showing live LM Studio inference statistics](docs/images/lm-speed-monitor.png)
+
 > [!NOTE]
 > This is an independent community project. It is not affiliated with, endorsed by, or maintained by LM Studio.
 
