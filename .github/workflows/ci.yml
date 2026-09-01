@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift toolchain
+        run: xcrun swift --version
+
+      - name: Run core tests
+        run: ./scripts/test.sh
+
+      - name: Build release app
+        run: ./build.sh
+
+      - name: Verify app bundle
+        run: |
+          plutil -lint ".build/LM Speed Monitor.app/Contents/Info.plist"
+          codesign --verify --deep --strict --verbose=2 ".build/LM Speed Monitor.app"
+          file ".build/LM Speed Monitor.app/Contents/MacOS/LM Speed Monitor"
