@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+parser-tests
+*.swp
+*.xcuserstate
+xcuserdata/
+DerivedData/
+*.dSYM/
+*.zip
