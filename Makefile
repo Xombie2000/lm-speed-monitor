@@ -1,10 +1,10 @@
 .PHONY: test build check clean
 
 test:
-	./scripts/test.sh
+	zsh ./scripts/test.sh
 
 build:
-	./build.sh
+	zsh ./build.sh
 
 check: test build
 

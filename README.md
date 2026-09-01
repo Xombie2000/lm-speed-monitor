@@ -45,8 +45,8 @@ No Homebrew packages or third-party dependencies are required.
 ```sh
 git clone https://github.com/Xombie2000/lm-speed-monitor.git
 cd lm-speed-monitor
-./scripts/test.sh
-./build.sh
+zsh ./scripts/test.sh
+zsh ./build.sh
 ditto ".build/LM Speed Monitor.app" "/Applications/LM Speed Monitor.app"
 open "/Applications/LM Speed Monitor.app"
 ```
@@ -100,13 +100,13 @@ The `lms` child is terminated synchronously when the app quits, preventing orpha
 Run the core test suite:
 
 ```sh
-./scripts/test.sh
+zsh ./scripts/test.sh
 ```
 
 Build and verify the release app:
 
 ```sh
-./build.sh
+zsh ./build.sh
 ```
 
 Run both:
