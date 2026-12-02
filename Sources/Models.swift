@@ -41,7 +41,7 @@ enum MonitorConnectionState: Equatable {
 
     var label: String {
         switch self {
-        case .discovering: return "Finding LM Studio"
+        case .discovering: return "Finding local model app"
         case .connecting: return "Connecting"
         case .monitoring: return "Monitoring"
         case .reconnecting(let seconds): return "Reconnecting in \(seconds)s"

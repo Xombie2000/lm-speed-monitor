@@ -194,5 +194,49 @@ test("CLI candidate selection preserves priority") {
     try expect(selected == "/preferred/lms", "CLI discovery priority changed")
 }
 
+
+// Bionic-specific tests
+
+test("parses Bionic ps --json with displayName and engine") {
+    let output = #"[{"type":"llm","modelKey":"qwen/qwen3.6-35b-a3b","format":"safetensors","displayName":"Qwen3.6 35B A3B","publisher":"qwen","engine":"splash","status":"idle","indexedModelIdentifier":"qwen/qwen3.6-35b-a3b"}]"#
+    let name = LMStatsParser.modelName(fromProcessOutput: output)
+    try expect(name == "Qwen3.6 35B A3B", "Bionic displayName not parsed: got \(name ?? "nil")")
+}
+
+test("parses Bionic ps --json with modelKey when displayName is absent") {
+    let output = #"[{"type":"llm","modelKey":"meta-llama/Llama-3.1-8B","engine":"splash","status":"idle","indexedModelIdentifier":"meta-llama/Llama-3.1-8B"}]"#
+    let name = LMStatsParser.modelName(fromProcessOutput: output)
+    try expect(name == "Llama-3.1-8B", "Bionic modelKey fallback failed: got \(name ?? "nil")")
+}
+
+test("parses Bionic JSON stats with nested payload") {
+    let json = "{\"type\":\"prediction\",\"payload\":{\"stats\":{\"totalTokensCount\":8432,\"predictedTokensCount\":128,\"timeToFirstTokenSec\":1.82,\"tokensPerSecond\":70.56,\"promptTokensCount\":8304}}}"
+    let result = LMStatsParser.parseJSONLine(json)
+    try expectNear(result?.tokensPerSecond, 70.56)
+    try expect(result?.promptTokens == 8_304, "Bionic prompt count mismatch")
+    try expect(result?.generatedTokens == 128, "Bionic generated count mismatch")
+    try expectNear(result?.timeToFirstToken, 1.82)
+}
+
+test("parses Bionic JSON stats with alternative field names") {
+    let json = "{\"type\":\"prediction\",\"payload\":{\"stats\":{\"tokensPerSecond\":55.3,\"promptTokensCount\":4096,\"generatedTokensCount\":64,\"totalTokensCount\":4160,\"ttft\":0.15}}}"
+    let result = LMStatsParser.parseJSONLine(json)
+    try expectNear(result?.tokensPerSecond, 55.3)
+    try expect(result?.promptTokens == 4_096, "Bionic prompt count with generatedTokensCount")
+    try expect(result?.generatedTokens == 64, "Bionic generatedTokensCount alias")
+    try expect(result?.totalTokens == 4_160, "Bionic totalTokensCount")
+}
+
+test("comparison report uses generic provenance text") {
+    let report = ComparisonReportBuilder.build(
+        history: [sample(speed: 80.0, prompt: 1000, generated: 50, total: 1050, ttft: 0.5)],
+        generationsObserved: 1,
+        displayModelName: "Qwen3.6 35B A3B"
+    )
+    try expect(!report.contains("LM Studio"), "Report should not hardcode LM Studio")
+    try expect(report.contains("Local Model Inference Benchmark"), "Generic benchmark title missing")
+    try expect(report.contains("**Model:** Qwen3.6 35B A3B"), "Model name missing from report")
+}
+
 print("\n\(passed) passed, \(failed) failed")
 if failed > 0 { exit(1) }

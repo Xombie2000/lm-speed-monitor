@@ -17,10 +17,8 @@ xcrun swiftc \
     -swift-version 5 \
     -O \
     -whole-module-optimization \
-    -target arm64-apple-macos15.0 \
-    -framework SwiftUI \
+    -target arm64-apple-macos13.0 \
     -framework AppKit \
-    -framework Charts \
     "$PROJECT_DIR"/Sources/*.swift \
     -o "$MACOS_DIR/LM Speed Monitor"
 

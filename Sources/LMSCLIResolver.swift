@@ -7,6 +7,10 @@ enum LMSCLIResolver {
         let home = fileManager.homeDirectoryForCurrentUser.path
         var candidates: [String] = [
             "\(home)/.lmstudio/bin/lms",
+            "/Applications/Bionic.app/Contents/Resources/app/.webpack-bionic/lms",
+            "/Applications/Bionic.app/Contents/MacOS/lms",
+            "/Applications/Bionic.app/Contents/Resources/lms",
+            "/Applications/LM Studio.app/Contents/Resources/app/.webpack-bionic/lms",
             "/opt/homebrew/bin/lms",
             "/usr/local/bin/lms",
             "/usr/bin/lms"

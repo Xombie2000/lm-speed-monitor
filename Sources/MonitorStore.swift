@@ -2,16 +2,24 @@ import Foundation
 import Combine
 import AppKit
 
+// MARK: - Notification Names
+extension Notification.Name {
+    static let monitorStoreDidChange = Notification.Name("LMStudioMonitorStoreDidChange")
+    static let monitorStoreHistoryUpdated = Notification.Name("LMStudioMonitorStoreHistoryUpdated")
+    static let monitorStoreMenuBarTitleChanged = Notification.Name("LMStudioMonitorStoreMenuBarTitleChanged")
+}
+
+// MARK: - MonitorStore
 @MainActor
-final class MonitorStore: ObservableObject {
-    @Published private(set) var history: [GenerationSample] = []
-    @Published private(set) var generationsObserved = 0
-    @Published private(set) var connectionState: MonitorConnectionState = .discovering
-    @Published private(set) var cliPath: String?
-    @Published private(set) var discoveredModelName: String?
-    @Published private(set) var clock = Date()
-    @Published private(set) var didCopyReport = false
-    @Published var alwaysOnTop: Bool = true {
+final class MonitorStore {
+    private(set) var history: [GenerationSample] = []
+    private(set) var generationsObserved = 0
+    private(set) var connectionState: MonitorConnectionState = .discovering
+    private(set) var cliPath: String?
+    private(set) var discoveredModelName: String?
+    private(set) var clock = Date()
+    private(set) var didCopyReport = false
+    var alwaysOnTop: Bool = true {
         didSet { defaults.set(alwaysOnTop, forKey: Keys.alwaysOnTop) }
     }
 
@@ -20,6 +28,7 @@ final class MonitorStore: ObservableObject {
     private var activityWorkItem: DispatchWorkItem?
     private var copyConfirmationWorkItem: DispatchWorkItem?
     private var terminationObserver: NSObjectProtocol?
+    private var cancellables = Set<AnyCancellable>()
 
     private enum Keys {
         static let history = "generationHistory.v1"
@@ -36,12 +45,29 @@ final class MonitorStore: ObservableObject {
         alwaysOnTop = defaults.object(forKey: Keys.alwaysOnTop) as? Bool ?? true
         restore()
 
+        // Connect monitor callbacks
         monitor.onSample = { [weak self] sample in self?.record(sample) }
-        monitor.onStatus = { [weak self] status in self?.connectionState = status }
-        monitor.onCLIPath = { [weak self] path in self?.cliPath = path }
-        monitor.onModelName = { [weak self] name in self?.discoveredModelName = name }
+        monitor.onStatus = { [weak self] status in
+            DispatchQueue.main.async {
+                self?.connectionState = status
+                self?.notifyChanged()
+            }
+        }
+        monitor.onCLIPath = { [weak self] path in
+            DispatchQueue.main.async {
+                self?.cliPath = path
+                self?.notifyChanged()
+            }
+        }
+        monitor.onModelName = { [weak self] name in
+            DispatchQueue.main.async {
+                self?.discoveredModelName = name
+                self?.notifyChanged()
+            }
+        }
         monitor.start()
 
+        // Termination handler
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil,
@@ -49,16 +75,17 @@ final class MonitorStore: ObservableObject {
         ) { [weak monitor] _ in
             monitor?.stopSynchronously()
         }
-
     }
 
     deinit {
         activityWorkItem?.cancel()
         copyConfirmationWorkItem?.cancel()
         if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
+        cancellables.removeAll()
         monitor.stopSynchronously()
     }
 
+    // MARK: - Computed Properties
     var latest: GenerationSample? { history.last }
 
     var rollingAverage: Double? {
@@ -68,7 +95,7 @@ final class MonitorStore: ObservableObject {
     }
 
     var displayModelName: String {
-        latest?.modelName ?? discoveredModelName ?? "LM Studio"
+        latest?.modelName ?? discoveredModelName ?? "Local Model"
     }
 
     var isGenerating: Bool {
@@ -87,11 +114,13 @@ final class MonitorStore: ObservableObject {
         return isGenerating ? "⚡ \(compactSpeed) t/s" : "⚡ \(compactSpeed) · Idle"
     }
 
+    // MARK: - Public Methods
     func resetStatistics() {
         history = []
         generationsObserved = 0
         defaults.removeObject(forKey: Keys.history)
         defaults.removeObject(forKey: Keys.observed)
+        notifyChanged()
     }
 
     func restartMonitoring() {
@@ -111,6 +140,7 @@ final class MonitorStore: ObservableObject {
         let item = DispatchWorkItem { [weak self] in self?.didCopyReport = false }
         copyConfirmationWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: item)
+        notifyChanged()
     }
 
     var comparisonReport: String {
@@ -121,6 +151,7 @@ final class MonitorStore: ObservableObject {
         )
     }
 
+    // MARK: - Private
     private func record(_ sample: GenerationSample) {
         history.append(sample)
         if history.count > 60 { history.removeFirst(history.count - 60) }
@@ -132,6 +163,18 @@ final class MonitorStore: ObservableObject {
         activityWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.05, execute: item)
         persist()
+        notifyChanged()
+        notifyHistoryUpdated()
+    }
+
+    private func notifyChanged() {
+        NotificationCenter.default.post(name: .monitorStoreDidChange, object: self)
+        // Update menu bar title
+        NotificationCenter.default.post(name: .monitorStoreMenuBarTitleChanged, object: self)
+    }
+
+    private func notifyHistoryUpdated() {
+        NotificationCenter.default.post(name: .monitorStoreHistoryUpdated, object: self)
     }
 
     private func restore() {
