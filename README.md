@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Xombie2000/lm-speed-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/Xombie2000/lm-speed-monitor/actions/workflows/ci.yml)
 
-LM Speed Monitor is a lightweight native macOS app that displays the real inference speed reported by LM Studio and Bionic. It runs the supported `lms` log stream in the background, reads LM Studio's `tokensPerSecond` statistic, and never estimates performance from CPU or GPU utilization.
+LM Speed Monitor is a lightweight native macOS app that displays the real inference speed reported by LM Studio and Bionic. It runs the supported `lms` log stream in the background, reads `tokensPerSecond` statistics, and never estimates performance from CPU or GPU utilization. When `lms log stream` does not emit stats (e.g. Bionic 1.2.x), the app falls back to parsing the Bionic server log files.
 
 The app provides a compact SwiftUI window, a menu-bar readout, an optional always-on-top floating window, recent history, and a one-click Markdown report for comparing models in ChatGPT.
 
@@ -34,6 +34,9 @@ The app provides a compact SwiftUI window, a menu-bar readout, an optional alway
 LM Speed Monitor checks locations including:
 
 - `~/.lmstudio/bin/lms`
+- `/Applications/Bionic.app/Contents/Resources/app/.webpack-bionic/lms`
+- `/Applications/Bionic.app/Contents/MacOS/lms`
+- `/Applications/LM Studio.app/Contents/Resources/app/.webpack-bionic/lms`
 - `/opt/homebrew/bin/lms`
 - `/usr/local/bin/lms`
 - The inherited and login-shell `PATH`
@@ -82,7 +85,9 @@ The app launches this read-only child process with newline-delimited JSON enable
 lms log stream --source model --filter output --stats --json
 ```
 
-JSON fields are found recursively and without relying on field order. A text parser remains as a fallback for older CLI output. Model discovery uses generation metadata first and periodically checks `lms ps --json` without aggressive polling.
+JSON fields are found recursively and without relying on field order. A text parser remains as a fallback for older CLI output. When `lms log stream` produces no output (e.g. Bionic 1.2.x), the app falls back to reading the Bionic server log files from `~/.lmstudio/apps/bionic/server-logs/`.
+
+Model discovery uses generation metadata first and periodically checks `lms ps --json` without aggressive polling.
 
 Token speed is event-driven rather than periodically sampled. LM Studio generally reports `tokensPerSecond` when a generation completes, so the value does not change token-by-token during generation.
 

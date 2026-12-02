@@ -7,7 +7,7 @@ enum ComparisonReportBuilder {
         displayModelName: String
     ) -> String {
         guard let latest = history.last else {
-            return "## LM Studio Inference Benchmark\n\nNo generations have been captured yet."
+            return "## Local Model Inference Benchmark\n\nNo generations have been captured yet."
         }
 
         func exactSpeed(_ value: Double?) -> String {
@@ -33,7 +33,7 @@ enum ComparisonReportBuilder {
 
         let timestamp = ISO8601DateFormatter().string(from: latest.timestamp)
         return """
-        ## LM Studio Inference Benchmark
+        ## Local Model Inference Benchmark
 
         - **Model:** \(displayModelName)
         - **Latest tokens/sec:** \(exactSpeed(latest.tokensPerSecond))
@@ -44,7 +44,7 @@ enum ComparisonReportBuilder {
         - **Time to first token:** \(exactDuration(latest.timeToFirstToken))
         - **Generations observed:** \(generationsObserved)
         - **Captured:** \(timestamp)
-        - **Measurement source:** LM Studio `tokensPerSecond` from `lms log stream --source model --filter output --stats` (not estimated)
+        - **Measurement source:** `tokensPerSecond` from `lms log stream` (not estimated)
 
         ### Recent generations
 
